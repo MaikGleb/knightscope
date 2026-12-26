@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
-import { Brain, Cpu, FlipVertical2, RotateCcw, Settings } from 'lucide-react';
+import { Brain, Cpu, FlipVertical2, ImagePlus, RotateCcw, Settings } from 'lucide-react';
 import {
   type AnalysisSettings,
   type EvalScore,
@@ -28,6 +28,7 @@ import { TopMovesPanel } from './components/TopMovesPanel';
 import { MoveReviewBanner } from './components/MoveReviewBanner';
 import { MoveHistoryPanel } from './components/MoveHistoryPanel';
 import { SettingsModal } from './components/SettingsModal';
+import { ImportPositionModal } from './components/ImportPositionModal';
 
 const SETTINGS_STORAGE_KEY = 'knightscope_settings_v1';
 
@@ -122,6 +123,7 @@ export const App: React.FC = () => {
   const [currentPly, setCurrentPly] = useState<number>(0);
   const [flipped, setFlipped] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const [importOpen, setImportOpen] = useState<boolean>(false);
   const [hoveredRank, setHoveredRank] = useState<number | null>(null);
 
   // Live analysis UI state
@@ -587,6 +589,18 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  const handleImportPosition = useCallback(
+    (fen: string, whiteAtBottom: boolean): { ok: boolean; error?: string } => {
+      const res = handleLoadFen(fen);
+      if (res.ok) {
+        setFlipped(!whiteAtBottom);
+        setEvalScore(INITIAL_SCORE);
+      }
+      return res;
+    },
+    [handleLoadFen]
+  );
+
   // Keyboard shortcuts for smooth desktop analysis workflow
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -707,6 +721,16 @@ export const App: React.FC = () => {
           <button
             type="button"
             className="header-icon-btn"
+            onClick={() => setImportOpen(true)}
+            title="Import a position from a screenshot"
+          >
+            <ImagePlus size={15} />
+            <span>Import</span>
+          </button>
+
+          <button
+            type="button"
+            className="header-icon-btn"
             onClick={handleResetBoard}
             title="Reset to starting position"
           >
@@ -798,6 +822,12 @@ export const App: React.FC = () => {
           />
         </aside>
       </main>
+
+      <ImportPositionModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImport={handleImportPosition}
+      />
 
       <SettingsModal
         open={settingsOpen}
